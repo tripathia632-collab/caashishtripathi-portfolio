@@ -1,9 +1,186 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Local SAP tower settlement, reconciliation and group reporting"><title>Tower Settlement Studio</title><link rel="stylesheet" href="styles.css"><script defer src="vendor/xlsx.full.min.js"></script><script defer src="js/settlement-engine.js"></script><script defer src="js/sap-sample-data.js"></script><script defer src="js/app.js"></script></head>
-<body><header class="top"><div class="brand"><a href="../../" class="back-link" title="Back to portfolio">&larr; All tools</a><div class="mark" aria-hidden="true">TS</div><div><p class="eyebrow">FINANCE WORKSPACE</p><h1>Tower Settlement Studio</h1></div></div><div class="top-actions"><span class="privacy"><span></span> Local browser processing</span><button id="help" class="secondary">Calculation guide</button></div></header>
-<main><section class="intro"><div><p class="eyebrow">SAP → SETTLEMENT → CONSOLIDATION</p><h2>CAM &amp; collections settlement</h2><p>Validate source files, allocate expenses and review profitability across your group.</p></div><div class="mode-wrap"><label for="mode">Workspace</label><select id="mode"><option value="production">Production / own files</option><option value="demo">Synthetic demo</option></select><small id="modeHint">No sample records are preloaded.</small></div></section>
-<div id="notice" role="status" aria-live="polite" class="notice" hidden></div><div class="layout"><aside class="workflow"><section class="panel"><div class="step"><span>01</span><div><h3>Settlement scope</h3><p>Select the subsidiary and tower.</p></div></div><div class="field"><div class="label-line"><label for="company">Company name</label><button class="link" id="addCompany">+ Add company</button></div><select id="company"></select></div><div class="field"><div class="label-line"><label for="tower">Tower name</label><button class="link" id="addTower">+ Add tower</button></div><select id="tower"></select></div><div class="scope" id="scope"></div><div class="field dates"><label>CAM start date <input type="date" id="start" required></label><label>Cut-off date <input type="date" id="cutoff" required></label></div><div class="field"><label for="developer">Developer entity (unmapped units)</label><input type="text" id="developer" autocomplete="off"></div><details><summary>Optional settings</summary><div class="field"><label for="oc">OC date (reference only)</label><input type="date" id="oc"></div></details></section>
-<section class="panel"><div class="step"><span>02</span><div><h3>Upload SAP reports</h3><p>Four separate Excel files. Sheet names do not matter.</p></div></div><div class="progress"><span id="progressText">0 of 4 valid</span><progress id="progress" value="0" max="4"></progress></div><div id="slots"></div><div class="demo-actions" id="demoActions" hidden><h4>Demo tools</h4><p class="muted">Download any of the four reports and test the upload flow, or prefill the selected tower.</p><button id="fillDemo" class="secondary full">Prefill 4 dummy files</button><button id="portfolio" class="secondary full">Load 12-tower demo portfolio</button></div></section>
-<section class="panel"><div class="step"><span>03</span><div><h3>Review &amp; process</h3><p>Save one result per company and tower.</p></div></div><p class="muted">Review any source warnings before processing. Changing inputs marks a saved result as stale.</p><button id="process" class="primary full">Calculate settlement</button><button id="reset" class="secondary full">Clear selected tower inputs</button><p class="muted small">Files and results are in memory only. Export before refreshing or closing.</p></section></aside>
-<section class="workspace"><div class="panel workspace-head"><div><p class="eyebrow" id="viewLabel">GROUP OVERVIEW</p><h3 id="viewTitle">Master dashboard</h3><p id="viewDesc" class="muted"></p></div><div class="actions"><button id="exportTower" class="secondary">Export tower Excel</button><button id="exportMaster" class="primary">Export master Excel</button></div></div><nav class="tabs" aria-label="Settlement views"><button data-tab="master" aria-selected="true">Master dashboard</button><button data-tab="summary" aria-selected="false">Tower summary</button><button data-tab="units" aria-selected="false">Unit settlement</button><button data-tab="cam" aria-selected="false">CAM expenses</button><button data-tab="checks" aria-selected="false">Checks &amp; audit</button></nav><div id="output"></div><section class="panel saved"><div class="section-title"><div><h3>Processed towers</h3><p class="muted">Select a tower to inspect it. Stale results are excluded from master totals and export.</p></div><button id="clearResults" class="link danger">Clear workspace</button></div><div id="savedList"></div></section></section></div></main>
-<dialog id="dialog"><div class="dialog-head"><h3 id="dialogTitle"></h3><button id="closeDialog" class="secondary" aria-label="Close dialog">Close</button></div><div id="dialogBody"></div></dialog><footer>Tower Settlement Studio · All amounts in INR · No external requests</footer></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Local SAP tower settlement, reconciliation and group reporting">
+  <title>Tower Settlement Studio</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="vendor/xlsx.full.min.js"></script>
+  <script defer src="js/settlement-engine.js"></script>
+  <script defer src="js/sap-sample-data.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <a href="../../" class="back-link" title="Back to portfolio">&larr; All tools</a>
+      <div class="mark" aria-hidden="true">TS</div>
+      <div>
+        <p class="eyebrow">FINANCE WORKSPACE</p>
+        <h1>Tower Settlement Studio</h1>
+      </div>
+    </div>
+    <div class="top-actions">
+      <div class="demo-bar" role="group" aria-label="Demo data quick actions">
+        <button id="tryDemoBtn" class="demo-btn" type="button">Try Demo Data</button>
+        <button id="demoInfoBtn" class="icon-btn" type="button" aria-label="About demo data" title="What is inside the demo data?">?</button>
+        <button id="downloadDemoZip" class="secondary" type="button" title="Download all demo SAP Excel files as a .zip to verify calculations in Excel">Download Demo ZIP</button>
+      </div>
+      <span class="privacy"><span></span> Local browser processing</span>
+      <button id="help" class="secondary" type="button">Calculation guide</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="intro">
+      <div>
+        <p class="eyebrow">SAP &rarr; SETTLEMENT &rarr; CONSOLIDATION</p>
+        <h2>CAM &amp; collections settlement</h2>
+        <p>Validate source files, allocate expenses and review profitability across your group.</p>
+      </div>
+      <div class="mode-wrap">
+        <label for="mode">Workspace</label>
+        <select id="mode">
+          <option value="production">Production / own files</option>
+          <option value="demo">Synthetic demo</option>
+        </select>
+        <small id="modeHint">No sample records are preloaded.</small>
+      </div>
+    </section>
+
+    <div id="notice" role="status" aria-live="polite" class="notice" hidden></div>
+
+    <div class="layout">
+      <aside class="workflow">
+        <section class="panel">
+          <div class="step">
+            <span>01</span>
+            <div>
+              <h3>Settlement scope</h3>
+              <p>Select the subsidiary and tower.</p>
+            </div>
+          </div>
+          <div class="field">
+            <div class="label-line">
+              <label for="company">Company name</label>
+              <button class="link" id="addCompany" type="button">+ Add company</button>
+            </div>
+            <select id="company"></select>
+          </div>
+          <div class="field">
+            <div class="label-line">
+              <label for="tower">Tower name</label>
+              <button class="link" id="addTower" type="button">+ Add tower</button>
+            </div>
+            <select id="tower"></select>
+          </div>
+          <div class="scope" id="scope" aria-live="polite"></div>
+          <div class="field dates">
+            <label>CAM start date <input type="date" id="start" required></label>
+            <label>Cut-off date <input type="date" id="cutoff" required></label>
+          </div>
+          <div class="field">
+            <label for="developer">Developer entity (unmapped units)</label>
+            <input type="text" id="developer" autocomplete="off">
+          </div>
+          <details>
+            <summary>Optional settings (OC date)</summary>
+            <div class="field">
+              <label for="oc">OC date (reference only)</label>
+              <input type="date" id="oc">
+            </div>
+          </details>
+        </section>
+
+        <section class="panel">
+          <div class="step">
+            <span>02</span>
+            <div>
+              <h3>Upload SAP reports</h3>
+              <p>Four separate Excel files. Sheet names do not matter.</p>
+            </div>
+          </div>
+          <div class="progress">
+            <span id="progressText">0 of 4 valid</span>
+            <progress id="progress" value="0" max="4"></progress>
+          </div>
+          <details id="uploadDrawer" class="drawer">
+            <summary id="uploadSummary">
+              <span>Upload / manage 4 SAP files</span>
+              <span class="drawer-badge" id="uploadBadge">0/4</span>
+            </summary>
+            <div id="slots"></div>
+          </details>
+          <details id="savedDrawer" class="drawer">
+            <summary id="savedSummary">
+              <span>Processed towers &amp; files</span>
+              <span class="drawer-badge" id="savedCount">0</span>
+            </summary>
+            <div class="drawer-body">
+              <div class="section-title">
+                <span class="muted">Select to inspect. Stale rows need recalculation.</span>
+                <button id="clearResults" class="link danger" type="button">Clear all</button>
+              </div>
+              <div id="savedList"></div>
+            </div>
+          </details>
+          <div class="demo-actions" id="demoActions" hidden>
+            <h4>Demo tools</h4>
+            <p class="muted">Prefill the selected tower, load all 12 towers, or download raw Excel files.</p>
+            <button id="fillDemo" class="secondary full" type="button">Prefill selected tower (4 files)</button>
+            <button id="portfolio" class="secondary full" type="button">Load 12-tower demo portfolio</button>
+            <button id="downloadDemoZipInline" class="secondary full" type="button">Download all demo files (.zip)</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="step">
+            <span>03</span>
+            <div>
+              <h3>Review &amp; process</h3>
+              <p>Save one result per company and tower.</p>
+            </div>
+          </div>
+          <p class="muted">Review any source warnings before processing. Changing inputs marks a saved result as stale.</p>
+          <button id="process" class="primary full" type="button">Calculate settlement</button>
+          <button id="reset" class="secondary full" type="button">Clear selected tower inputs</button>
+          <p class="muted small">Files and results are in memory only. Export before refreshing or closing.</p>
+        </section>
+      </aside>
+
+      <section class="workspace">
+        <div class="panel workspace-head">
+          <div>
+            <p class="eyebrow" id="viewLabel">GROUP OVERVIEW</p>
+            <h3 id="viewTitle">Master dashboard</h3>
+            <p id="viewDesc" class="muted"></p>
+          </div>
+          <div class="actions">
+            <button id="exportTower" class="secondary" type="button">Export tower Excel</button>
+            <button id="exportMaster" class="primary" type="button">Export master Excel</button>
+          </div>
+        </div>
+        <nav class="tabs" aria-label="Settlement views">
+          <button data-tab="master" aria-selected="true" type="button">Master dashboard</button>
+          <button data-tab="summary" aria-selected="false" type="button">Tower summary</button>
+          <button data-tab="units" aria-selected="false" type="button">Unit settlement</button>
+          <button data-tab="cam" aria-selected="false" type="button">CAM expenses</button>
+          <button data-tab="checks" aria-selected="false" type="button">Checks &amp; audit</button>
+        </nav>
+        <div id="output"></div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="dialog">
+    <div class="dialog-head">
+      <h3 id="dialogTitle"></h3>
+      <button id="closeDialog" class="secondary" type="button" aria-label="Close dialog">Close</button>
+    </div>
+    <div id="dialogBody"></div>
+  </dialog>
+
+  <footer>Tower Settlement Studio &middot; All amounts in INR &middot; No external requests</footer>
+</body>
+</html>
