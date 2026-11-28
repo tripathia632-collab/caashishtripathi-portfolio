@@ -602,6 +602,22 @@ const TOOLS = [
     ]
   },
   {
+    id: 'tower-settlement',
+    cat: 'accounting',
+    featured: true,
+    isNew: true,
+    title: 'Tower CAM & settlement studio',
+    problem: 'Build tower-wise final CAM settlements, stream profits & multi-company group dashboards from 4 SAP Excel exports.',
+    stack: ['JavaScript', 'SheetJS', 'SAP Exports', 'Multi-Company MIS'],
+    url: 'tools/tower-settlement/',
+    image: '',
+    how: [
+      { k: 'Input',  d: '4 SAP exports per tower: Unit Master (ZSD_UNIT), Sales (ZSALES), Other Charges & CAM expenses.' },
+      { k: 'Logic',  d: 'Allocates BMC water by faucets, Tower/NTA/Club by area, Developer unsold share & stream-wise profits.' },
+      { k: 'Output', d: 'Tower Final Settlement sheets plus Master All-Company Dashboard (.xlsx) with Company & Tower columns.' }
+    ]
+  },
+  {
     id: 'salon-queue',
     cat: 'ops',
     featured: true,
