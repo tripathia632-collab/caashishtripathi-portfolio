@@ -586,6 +586,22 @@ const TOOLS = [
     ]
   },
   {
+    id: 'sales-expense-dashboard',
+    cat: 'fpa',
+    featured: true,
+    isNew: true,
+    title: 'Sales & expense dashboard builder',
+    problem: 'Upload a sales file and an expense file, or paste two Google Sheet links, and get a P&L dashboard with trends, margins and breakdowns. Nothing is stored.',
+    stack: ['JavaScript', 'Chart.js', 'SheetJS', 'Google Sheets'],
+    url: 'tools/sales-expense-dashboard/',
+    image: '',
+    how: [
+      { k: 'Input',  d: 'Two Excel/CSV files, or two Google Sheet links shared as "anyone with the link".' },
+      { k: 'Logic',  d: 'Auto-detects date, amount, customer and category columns, then builds monthly P&L in the browser.' },
+      { k: 'Output', d: 'KPI cards, trend and mix charts, monthly table, plus PDF, Excel and CSV export.' }
+    ]
+  },
+  {
     id: 'excel-merger',
     cat: 'fpa',
     featured: true,
@@ -1078,3 +1094,4 @@ $('#yr').textContent = new Date().getFullYear();
 </script>
 </body>
 </html>
+

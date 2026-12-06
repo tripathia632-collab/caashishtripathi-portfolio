@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sales &amp; Expense Dashboard Builder | CA Ashish Tripathi</title>
+  <meta name="description" content="Upload a sales file and an expense file, or paste two public Google Sheet links, and get a professional P&amp;L dashboard in your browser. Nothing is stored. Export to PDF, Excel or CSV.">
+  <base href="/tools/sales-expense-dashboard/">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="/css/bg-network.css">
+  <link rel="stylesheet" href="/tools/sales-expense-dashboard/styles.css">
+  <script src="/js/bg-network.js" defer></script>
+</head>
+<body>
+<header class="app-header">
+  <div class="header-container">
+    <a href="/" class="brand" title="Return to caashishtripathi.in">
+      <span class="logo-mark">AT</span>
+      <span class="brand-text"><b>Ashish Tripathi</b><small>Sales &amp; Expense Dashboard</small></span>
+    </a>
+    <div class="header-actions">
+      <a href="/" class="btn btn-sm btn-soft"><i class="ti ti-arrow-left"></i> All tools</a>
+      <button class="btn btn-sm" id="btnSample"><i class="ti ti-bolt"></i> Load sample data</button>
+      <button class="btn btn-sm" id="btnReset"><i class="ti ti-refresh"></i> Reset</button>
+    </div>
+  </div>
+</header>
+
+<main class="main">
+  <section class="intro">
+    <span class="eyebrow">Static tool &middot; runs in your browser &middot; nothing is saved</span>
+    <h1>Sales &amp; expense dashboard</h1>
+    <p>Add your sales and expense data, either by uploading two files or by pasting two Google Sheet links. The dashboard builds itself and you can export it.</p>
+  </section>
+
+  <section class="card input-card" id="inputCard">
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="upload" role="tab"><i class="ti ti-upload"></i> Upload files</button>
+      <button class="tab" data-tab="sheets" role="tab"><i class="ti ti-brand-google-drive"></i> Google Sheet links</button>
+    </div>
+
+    <div class="tab-panel" id="panel-upload">
+      <div class="two-col">
+        <div class="drop" id="dropSales" tabindex="0">
+          <i class="ti ti-chart-line"></i>
+          <b>Sales file</b>
+          <span>Drop an Excel or CSV here, or click to browse</span>
+          <em id="nameSales">No file chosen</em>
+          <input type="file" id="fileSales" accept=".xlsx,.xls,.csv,.tsv" hidden>
+        </div>
+        <div class="drop" id="dropExp" tabindex="0">
+          <i class="ti ti-receipt-2"></i>
+          <b>Expense file</b>
+          <span>Drop an Excel or CSV here, or click to browse</span>
+          <em id="nameExp">No file chosen</em>
+          <input type="file" id="fileExp" accept=".xlsx,.xls,.csv,.tsv" hidden>
+        </div>
+      </div>
+      <div class="hint">Each file needs a date column and an amount column. A customer or product column (sales) and a category column (expenses) unlock the breakdown charts. Columns are detected automatically and you can change them below.</div>
+    </div>
+
+    <div class="tab-panel" id="panel-sheets" hidden>
+      <div class="two-col">
+        <label class="field"><span>Sales Google Sheet link</span>
+          <input type="url" id="urlSales" placeholder="https://docs.google.com/spreadsheets/d/..."></label>
+        <label class="field"><span>Expense Google Sheet link</span>
+          <input type="url" id="urlExp" placeholder="https://docs.google.com/spreadsheets/d/..."></label>
+      </div>
+      <div class="row-actions">
+        <button class="btn btn-primary" id="btnFetch"><i class="ti ti-cloud-download"></i> Build dashboard from sheets</button>
+        <label class="check"><input type="checkbox" id="chkAuto"> Refresh every 60 seconds</label>
+        <span class="status" id="sheetStatus"></span>
+      </div>
+      <div class="hint">Both sheets must be shared as <b>Anyone with the link can view</b>. The link can include a specific tab (the <code>gid</code> part); otherwise the first tab is used. Anyone who has the link can see that sheet, so use this for non-confidential data.</div>
+    </div>
+
+    <div class="mapping" id="mapping" hidden></div>
+    <div class="error" id="errorBox" hidden></div>
+  </section>
+
+  <div id="dashboard" hidden>
+    <section class="toolbar card">
+      <div class="filters">
+        <label>From <select id="fromMonth"></select></label>
+        <label>To <select id="toMonth"></select></label>
+        <label>Expense category <select id="catFilter"></select></label>
+        <span class="source-tag" id="sourceTag"></span>
+      </div>
+      <div class="exports">
+        <button class="btn btn-sm" id="btnPDF"><i class="ti ti-file-type-pdf"></i> Export PDF</button>
+        <button class="btn btn-sm" id="btnXLSX"><i class="ti ti-file-spreadsheet"></i> Export Excel</button>
+        <button class="btn btn-sm btn-primary" id="btnCSV"><i class="ti ti-download"></i> Export CSV</button>
+      </div>
+    </section>
+
+    <section class="kpi-grid" id="kpis"></section>
+
+    <section class="grid-2">
+      <div class="card"><div class="card-h"><h2>Monthly sales vs expenses</h2><span class="badge">with profit line</span></div><div class="chart-box"><canvas id="chTrend"></canvas></div></div>
+      <div class="card"><div class="card-h"><h2>Expense mix</h2><span class="badge">by category</span></div><div class="chart-box"><canvas id="chExp"></canvas></div></div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card"><div class="card-h"><h2>Top customers / products</h2><span class="badge" id="topBadge">by sales</span></div><div class="chart-box"><canvas id="chTop"></canvas></div></div>
+      <div class="card"><div class="card-h"><h2>Cumulative profit</h2><span class="badge">running total</span></div><div class="chart-box"><canvas id="chCum"></canvas></div></div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><h2>Monthly summary</h2><span class="badge">Indian format</span></div>
+      <div class="table-wrap"><table id="tbl"></table></div>
+    </section>
+
+    <section class="insights card" id="insights"></section>
+  </div>
+</main>
+
+<footer class="foot">Built by CA Ashish Tripathi. Files and sheet data are processed in your browser only. Nothing is uploaded to a server or saved.</footer>
+<script src="/tools/sales-expense-dashboard/script.js"></script>
+</body>
+</html>
